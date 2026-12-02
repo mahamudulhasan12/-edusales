@@ -1,0 +1,8 @@
+@extends('store.layout')
+@section('title','Shopping Cart')
+@section('content')
+<section class="page-banner"><div class="container"><h1>Shopping Cart</h1></div></section>
+<div class="container cart-layout"><div>
+@if($items->isEmpty())<p>Your cart is empty.</p>@else<table class="cart-table"><thead><tr><th>Product</th><th>Price</th><th>Quantity</th><th>Total</th><th></th></tr></thead><tbody>@foreach($items as $item)<tr><td>{{ $item->product->name }}</td><td>৳{{ number_format($item->product->discount_price ?: $item->product->price) }}</td><td><form method="POST" action="{{ route('cart.update',$item) }}">@csrf @method('PATCH')<input type="number" name="quantity" value="{{ $item->quantity }}" min="1" max="99" onchange="this.form.submit()" style="width:65px;padding:7px"></form></td><td>৳{{ number_format(($item->product->discount_price ?: $item->product->price)*$item->quantity) }}</td><td><form method="POST" action="{{ route('cart.remove',$item) }}">@csrf @method('DELETE')<button style="border:0;background:none;color:#c44"><i class="fa-solid fa-trash"></i></button></form></td></tr>@endforeach</tbody></table>@endif
+</div><aside class="cart-summary"><h3>Order Summary</h3><p style="display:flex;justify-content:space-between"><span>Subtotal</span><strong>৳{{ number_format($subtotal) }}</strong></p><p style="display:flex;justify-content:space-between"><span>Delivery</span><strong>{{ $subtotal>=1500?'Free':'৳80' }}</strong></p><hr><p style="display:flex;justify-content:space-between"><span>Grand Total</span><strong>৳{{ number_format($subtotal+($subtotal>=1500||$subtotal==0?0:80)) }}</strong></p><a href="{{ route('checkout') }}" class="btn" style="width:100%;margin-top:12px">Proceed to Checkout</a></aside></div>
+@endsection

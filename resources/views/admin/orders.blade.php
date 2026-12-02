@@ -1,0 +1,5 @@
+@extends('admin.layout')
+@section('title','Orders')
+@section('content')
+<h1>Order Management</h1><table class="admin-table"><thead><tr><th>Order</th><th>Customer</th><th>Phone</th><th>Total</th><th>Status</th></tr></thead><tbody>@foreach($orders as $order)<tr><td>{{ $order->order_number }}</td><td>{{ $order->customer_name }}</td><td>{{ $order->phone }}</td><td>৳{{ number_format($order->total) }}</td><td><form method="POST" action="{{ route('admin.orders.update',$order) }}">@csrf @method('PATCH')<select name="status" onchange="this.form.submit()"><option @selected($order->status==='pending')>pending</option><option @selected($order->status==='confirmed')>confirmed</option><option @selected($order->status==='processing')>processing</option><option @selected($order->status==='shipped')>shipped</option><option @selected($order->status==='delivered')>delivered</option><option @selected($order->status==='cancelled')>cancelled</option></select></form></td></tr>@endforeach</tbody></table>{{ $orders->links() }}
+@endsection

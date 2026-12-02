@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@yield('title', 'edusales') - Education & Stationery</title>
+    <meta name="description" content="edusales - premium school, stationery and student package marketplace">
+    @vite(['resources/css/app.css','resources/css/store.css','resources/js/app.js'])
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+<div class="topbar"><div class="container topbar-inner"><span><i class="fa-solid fa-truck-fast"></i> Free delivery on orders over ৳1500</span><span><i class="fa-solid fa-phone"></i> 01700-000000</span></div></div>
+<header class="header">
+    <div class="container header-main">
+        <a href="{{ route('home') }}" class="logo"><span class="logo-mark">E</span><span>edu<em>sales</em></span></a>
+        <form action="{{ route('shop') }}" class="search"><input name="search" value="{{ request('search') }}" placeholder="Search for products, books, stationery..."><button><i class="fa-solid fa-magnifying-glass"></i></button></form>
+        <div class="header-actions">
+            @auth
+                @if(auth()->user()->role === 'admin')
+                    <a href="{{ route('admin.dashboard') }}" title="Admin dashboard"><i class="fa-solid fa-user-shield"></i><span>Admin</span></a>
+                @else
+                    <a href="{{ route('orders.index') }}" title="My account"><i class="fa-solid fa-user"></i><span>Account</span></a>
+                @endif
+            @else
+                <a href="{{ route('login') }}" title="Login"><i class="fa-solid fa-user"></i><span>Login</span></a>
+            @endauth
+            <a href="{{ route('cart') }}" class="cart-link"><i class="fa-solid fa-cart-shopping"></i><span>Cart</span></a>
+        </div>
+    </div>
+    <nav class="nav"><div class="container nav-inner">
+        <div class="category-nav">
+            <a href="{{ route('shop') }}" class="category-toggle"><i class="fa-solid fa-bars"></i> Shop by Category <i class="fa-solid fa-angle-down"></i></a>
+            <div class="category-dropdown">
+                @foreach($navCategories as $category)
+                    <a href="{{ route('shop', ['category' => $category->slug]) }}"><i class="fa-solid fa-{{ $category->icon ?: 'book' }}"></i>{{ $category->name }}</a>
+                @endforeach
+                <a href="{{ route('home') }}#student-packages"><i class="fa-solid fa-box-open"></i> Student Packages</a>
+            </div>
+        </div>
+        <a href="{{ route('home') }}">Home</a>
+        <a href="{{ route('shop') }}">Products</a>
+        <a href="{{ route('shop') }}?sort=high">Best Sellers</a>
+        <a href="{{ route('page', 'services') }}">Our Services</a>
+        <a href="{{ route('page', 'about') }}">About Us</a>
+        <a href="{{ route('page', 'contact') }}">Contact</a>
+    </div></nav>
+</header>
+@if(session('success'))<div class="alert-success">{{ session('success') }}</div>@endif
+<main>@yield('content')</main>
+<footer>
+    <div class="container footer-grid">
+        <div><a href="{{ route('home') }}" class="logo footer-logo"><span class="logo-mark">E</span><span>edu<em>sales</em></span></a><p>Your trusted destination for quality education and stationery products.</p><div class="social-links"><a href="https://www.facebook.com/edusales" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a><a href="https://www.instagram.com/edusales" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a><a href="https://www.youtube.com/@edusales" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a></div></div>
+        <div><h4>Quick Links</h4><a href="{{ route('page', 'about') }}">About Us</a><a href="{{ route('page', 'contact') }}">Contact Us</a><a href="{{ route('page', 'faq') }}">FAQ</a></div>
+        <div><h4>Customer Policy</h4><a href="{{ route('page', 'privacy') }}">Privacy Policy</a><a href="{{ route('page', 'returns') }}">Return & Refund</a><a href="{{ route('page', 'shipping') }}">Shipping Policy</a></div>
+        <div><h4>Contact</h4><p><i class="fa-solid fa-location-dot"></i> Dhaka, Bangladesh</p><p><i class="fa-solid fa-phone"></i> 01700-000000</p><p><i class="fa-solid fa-envelope"></i> hello@edusales.com</p></div>
+    </div>
+    <div class="footer-bottom container"><span>© {{ date('Y') }} edusales. All rights reserved.</span><span>Cash on Delivery · bKash · Nagad · Rocket</span></div>
+</footer>
+<a class="whatsapp-float" href="https://wa.me/{{ preg_replace('/\D+/', '', config('services.whatsapp.number')) }}?text={{ urlencode('Hi edusales, I need help.') }}" target="_blank" rel="noopener noreferrer" aria-label="Chat with edusales on WhatsApp" title="Chat on WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
+<button class="chatbot" aria-label="Open chatbot"><i class="fa-solid fa-comments"></i></button>
+</body>
+</html>
