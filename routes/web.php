@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\StoreController;
 use App\Models\Order;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [StoreController::class, 'index'])->name('home');
 Route::get('/shop', [StoreController::class, 'shop'])->name('shop');
+Route::get('/search/suggestions', [StoreController::class, 'suggestions'])->name('search.suggestions');
 Route::get('/products/{product:slug}', [StoreController::class, 'show'])->name('products.show');
 Route::get('/packages/{package:slug}', [StoreController::class, 'package'])->name('packages.show');
 Route::get('/page/{page}', [StoreController::class, 'page'])->name('page');
@@ -19,6 +21,8 @@ Route::post('/products/{product:slug}/reviews', [ReviewController::class, 'store
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
+Route::get('/admin/login', [AuthController::class, 'showAdminLogin'])->name('admin.login');
+Route::post('/admin/login', [AuthController::class, 'adminLogin'])->name('admin.login.submit');
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
@@ -31,6 +35,10 @@ Route::get('/checkout', [CartController::class, 'checkout'])->middleware('auth')
 Route::post('/checkout', [CartController::class, 'confirm'])->middleware('auth')->name('checkout.confirm');
 
 Route::middleware(['auth'])->group(function () {
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
+    Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::patch('/profile/photo', [ProfileController::class, 'updatePhoto'])->name('profile.photo');
     Route::get('/my-orders', function () {
         return view('store.orders', ['orders' => Order::where('user_id', auth()->id())->latest()->get()]);
     })->name('orders.index');

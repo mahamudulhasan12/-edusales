@@ -78,6 +78,51 @@ class StoreControllerTest extends TestCase
             ->assertSessionHasErrors(['max']);
     }
 
+    public function test_search_suggestions_only_return_matching_active_products(): void
+    {
+        Product::create([
+            'name' => 'Blue Pen',
+            'slug' => 'blue-pen',
+            'price' => 80,
+            'discount_price' => 60,
+            'stock' => 5,
+            'is_active' => true,
+        ]);
+        Product::create([
+            'name' => 'Green Pen',
+            'slug' => 'green-pen',
+            'price' => 90,
+            'stock' => 5,
+            'is_active' => false,
+        ]);
+
+        $this->getJson(route('search.suggestions', ['q' => 'pen']))
+            ->assertOk()
+            ->assertExactJson([
+                [
+                    'name' => 'Blue Pen',
+                    'price' => '60',
+                    'url' => route('products.show', ['product' => 'blue-pen']),
+                ],
+            ]);
+    }
+
+    public function test_search_suggestions_return_matching_active_products_for_one_character(): void
+    {
+        Product::create([
+            'name' => 'Blue Pen',
+            'slug' => 'blue-pen',
+            'price' => 80,
+            'stock' => 5,
+            'is_active' => true,
+        ]);
+
+        $this->getJson(route('search.suggestions', ['q' => 'p']))
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.name', 'Blue Pen');
+    }
+
     public function test_services_page_describes_edusales_offerings_and_links_to_products_and_contact(): void
     {
         $this->get(route('page', 'services'))
@@ -96,11 +141,15 @@ class StoreControllerTest extends TestCase
 
     public function test_payment_delivery_and_contact_pages_link_back_to_services(): void
     {
-        foreach (['payment', 'shipping', 'contact'] as $page) {
+        foreach (['payment', 'shipping'] as $page) {
             $this->get(route('page', $page))
                 ->assertOk()
                 ->assertSee('Back to Our Services')
                 ->assertSee(route('page', 'services'), false);
         }
+
+        $this->get(route('page', 'contact'))
+            ->assertOk()
+            ->assertDontSee('Back to Our Services');
     }
 }

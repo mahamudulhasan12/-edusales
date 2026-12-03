@@ -13,13 +13,17 @@
 <header class="header">
     <div class="container header-main">
         <a href="{{ route('home') }}" class="logo"><span class="logo-mark">E</span><span>edu<em>sales</em></span></a>
-        <form action="{{ route('shop') }}" class="search"><input name="search" value="{{ request('search') }}" placeholder="Search for products, books, stationery..."><button><i class="fa-solid fa-magnifying-glass"></i></button></form>
+        <div class="search-wrap" data-product-search data-suggestions-url="{{ route('search.suggestions') }}">
+            <form action="{{ route('shop') }}" class="search" role="search">
+                <input name="search" value="{{ request('search') }}" placeholder="Search for products, books, stationery..." autocomplete="off" aria-label="Search products" aria-autocomplete="list" aria-controls="product-search-suggestions" aria-expanded="false" data-product-search-input>
+                <button type="submit" aria-label="Search"><i class="fa-solid fa-magnifying-glass"></i></button>
+            </form>
+            <div class="search-suggestions" id="product-search-suggestions" role="listbox" aria-label="Product suggestions" hidden></div>
+        </div>
         <div class="header-actions">
             @auth
-                @if(auth()->user()->role === 'admin')
-                    <a href="{{ route('admin.dashboard') }}" title="Admin dashboard"><i class="fa-solid fa-user-shield"></i><span>Admin</span></a>
-                @else
-                    <a href="{{ route('orders.index') }}" title="My account"><i class="fa-solid fa-user"></i><span>Account</span></a>
+                @if(auth()->user()->role !== 'admin')
+                    <a href="{{ route('profile') }}" title="My profile"><i class="fa-solid fa-user"></i><span>Profile</span></a>
                 @endif
             @else
                 <a href="{{ route('login') }}" title="Login"><i class="fa-solid fa-user"></i><span>Login</span></a>

@@ -31,7 +31,7 @@
             <article class="service-card">
                 <div class="service-card-top"><span class="service-card-icon"><i class="fa-solid fa-cart-shopping"></i></span><span class="service-card-number">03</span></div>
                 <h3>Easy online ordering</h3>
-                <p>Browse without an account, add items to your cart, and sign in at checkout to provide your delivery details and confirm your order.</p>
+                <p>Browse without an account and add items to your cart. Register or sign in at checkout to provide your delivery details and confirm your order.</p>
                 <a class="service-card-link" href="{{ route('shop') }}">Start shopping <i class="fa-solid fa-arrow-right"></i></a>
             </article>
             <article class="service-card">

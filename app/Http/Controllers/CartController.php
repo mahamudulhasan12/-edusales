@@ -6,6 +6,7 @@ use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -22,11 +23,16 @@ class CartController extends Controller
 
     public function store(Request $request, Product $product)
     {
-        $item = CartItem::where('session_id', $request->session()->getId())->where('product_id', $product->id)->first();
+        $item = $this->cartItemsQuery($request)->where('product_id', $product->id)->first();
         if ($item) {
             $item->increment('quantity');
         } else {
-            CartItem::create(['session_id' => $request->session()->getId(), 'product_id' => $product->id, 'quantity' => 1]);
+            CartItem::create([
+                'user_id' => Auth::id(),
+                'session_id' => Auth::check() ? null : $this->cartSessionId($request),
+                'product_id' => $product->id,
+                'quantity' => 1,
+            ]);
         }
 
         return back()->with('success', 'Product added to cart.');
@@ -35,14 +41,14 @@ class CartController extends Controller
     public function update(Request $request, CartItem $cartItem)
     {
         $validated = $request->validate(['quantity' => 'required|integer|min:1|max:99']);
-        $cartItem->update($validated);
+        $this->cartItemsQuery($request)->whereKey($cartItem->getKey())->firstOrFail()->update($validated);
 
         return back();
     }
 
     public function destroy(Request $request, CartItem $cartItem)
     {
-        $cartItem->delete();
+        $this->cartItemsQuery($request)->whereKey($cartItem->getKey())->firstOrFail()->delete();
 
         return back();
     }
@@ -94,15 +100,34 @@ class CartController extends Controller
                 'total' => $price * $item->quantity,
             ]);
         }
-        CartItem::where('session_id', $request->session()->getId())->delete();
+        $this->cartItemsQuery($request)->delete();
 
         return redirect()->route('orders.show', $order)->with('success', 'Order confirmed successfully.');
     }
 
     private function items(Request $request)
     {
-        return CartItem::with('product')
-            ->where('session_id', $request->session()->getId())
-            ->get();
+        return $this->cartItemsQuery($request)->with('product')->get();
+    }
+
+    private function cartItemsQuery(Request $request): Builder
+    {
+        return CartItem::query()->when(
+            Auth::check(),
+            fn (Builder $query) => $query->where('user_id', Auth::id()),
+            fn (Builder $query) => $query->where('session_id', $this->cartSessionId($request)),
+        );
+    }
+
+    private function cartSessionId(Request $request): string
+    {
+        $sessionId = $request->session()->get('cart_session_id');
+
+        if (! is_string($sessionId)) {
+            $sessionId = $request->session()->getId();
+            $request->session()->put('cart_session_id', $sessionId);
+        }
+
+        return $sessionId;
     }
 }

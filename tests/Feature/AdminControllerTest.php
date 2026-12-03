@@ -176,8 +176,8 @@ class AdminControllerTest extends TestCase
             'is_active' => false,
         ]);
 
-        $this->post(route('login'), ['email' => 'disabled@example.com', 'password' => 'password'])
-            ->assertSessionHasErrors(['email']);
+        $this->post(route('login'), ['contact' => 'disabled@example.com', 'password' => 'password'])
+            ->assertSessionHasErrors(['contact']);
 
         $this->assertGuest();
     }

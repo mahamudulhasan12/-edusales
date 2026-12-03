@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\StudentPackage;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class StoreController extends Controller
 {
@@ -20,7 +22,7 @@ class StoreController extends Controller
         ]);
     }
 
-    public function shop(Request $request)
+    public function shop(Request $request): View
     {
         $priceBounds = Product::where('is_active', true)
             ->selectRaw('MAX(COALESCE(discount_price, price)) as maximum')
@@ -74,6 +76,30 @@ class StoreController extends Controller
             'priceMin' => 0,
             'priceMax' => $priceMax,
         ]);
+    }
+
+    public function suggestions(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'q' => ['required', 'string', 'min:1', 'max:100'],
+        ]);
+        $query = $validated['q'];
+
+        $suggestions = Product::query()
+            ->where('is_active', true)
+            ->where('name', 'like', '%'.$query.'%')
+            ->orderBy('name')
+            ->limit(6)
+            ->get(['name', 'slug', 'price', 'discount_price'])
+            ->map(fn (Product $product): array => [
+                'name' => $product->name,
+                'price' => number_format((float) ($product->discount_price ?? $product->price)),
+                'url' => route('products.show', ['product' => $product->slug]),
+            ])
+            ->values()
+            ->all();
+
+        return response()->json($suggestions);
     }
 
     public function show(Product $product)
