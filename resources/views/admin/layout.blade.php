@@ -18,7 +18,7 @@
         <a href="{{ route('admin.orders') }}"><i class="fa-solid fa-bag-shopping"></i> Orders</a>
         <a href="{{ route('admin.payments') }}"><i class="fa-solid fa-credit-card"></i> Payments</a>
         <a href="{{ route('admin.inventory') }}"><i class="fa-solid fa-boxes-stacked"></i> Low Stock</a>
-        <a href="{{ route('admin.customers') }}"><i class="fa-solid fa-users"></i> Customers</a>
+        <a href="{{ route('admin.customers') }}"><i class="fa-solid fa-users"></i> Customer Login Info</a>
         <a href="{{ route('admin.packages') }}"><i class="fa-solid fa-gift"></i> Packages</a>
         <a href="{{ route('admin.reviews') }}"><i class="fa-solid fa-star"></i> Reviews</a>
         <a href="{{ route('home') }}"><i class="fa-solid fa-globe"></i> View Website</a>

@@ -24,6 +24,18 @@ class AdminControllerTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_customer_cannot_view_admin_customer_or_order_information(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        $this->actingAs($customer)
+            ->get(route('admin.customers'))
+            ->assertForbidden();
+
+        $this->get(route('admin.orders'))
+            ->assertForbidden();
+    }
+
     public function test_admin_can_open_all_management_pages(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
@@ -42,6 +54,77 @@ class AdminControllerTest extends TestCase
         ] as $routeName) {
             $this->actingAs($admin)->get(route($routeName))->assertOk();
         }
+    }
+
+    public function test_admin_can_view_customer_login_and_profile_information(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        User::factory()->create([
+            'name' => 'Registered Customer',
+            'email' => 'registered@example.com',
+            'phone' => '01700000001',
+            'address' => '12 Customer Road',
+            'description' => 'College student',
+            'role' => 'customer',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.customers'))
+            ->assertOk()
+            ->assertSee('Customer Login & Profile Information')
+            ->assertSee('registered@example.com')
+            ->assertSee('01700000001')
+            ->assertSee('12 Customer Road')
+            ->assertSee('College student');
+    }
+
+    public function test_admin_can_view_order_and_registered_account_details(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $customer = User::factory()->create([
+            'name' => 'Registered Customer',
+            'email' => 'registered@example.com',
+            'phone' => '01700000001',
+            'address' => '12 Customer Road',
+            'description' => 'College student',
+            'role' => 'customer',
+        ]);
+        $order = Order::create([
+            'user_id' => $customer->id,
+            'order_number' => 'EDU-DETAIL01',
+            'customer_name' => 'Checkout Customer',
+            'phone' => '01800000002',
+            'email' => 'checkout@example.com',
+            'address' => '44 Delivery Road',
+            'district' => 'Dhaka',
+            'upazila' => 'Dhanmondi',
+            'notes' => 'Call before delivery',
+            'payment_method' => 'Cash on Delivery',
+            'status' => 'pending',
+            'subtotal' => 200,
+            'delivery_charge' => 80,
+            'total' => 280,
+        ]);
+        OrderItem::create([
+            'order_id' => $order->id,
+            'name' => 'Exam Notebook',
+            'price' => 200,
+            'quantity' => 1,
+            'total' => 200,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.orders'))
+            ->assertOk()
+            ->assertSee('EDU-DETAIL01')
+            ->assertSee('checkout@example.com')
+            ->assertSee('44 Delivery Road')
+            ->assertSee('Dhanmondi')
+            ->assertSee('Call before delivery')
+            ->assertSee('registered@example.com')
+            ->assertSee('12 Customer Road')
+            ->assertSee('College student')
+            ->assertSee('Exam Notebook');
     }
 
     public function test_admin_can_update_product_and_inventory(): void

@@ -73,7 +73,7 @@ class AdminController extends Controller
 
     public function orders()
     {
-        return view('admin.orders', ['orders' => Order::with('items')->latest()->paginate(15)]);
+        return view('admin.orders', ['orders' => Order::with(['items', 'user'])->latest()->paginate(15)]);
     }
 
     public function updateOrder(Request $request, Order $order)
