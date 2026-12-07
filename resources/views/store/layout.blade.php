@@ -22,11 +22,9 @@
         </div>
         <div class="header-actions">
             @auth
-                @if(auth()->user()->role !== 'admin')
-                    <a href="{{ route('profile') }}" title="My profile"><i class="fa-solid fa-user"></i><span>Profile</span></a>
-                @endif
+                <a href="{{ route('profile') }}" title="My profile"><i class="fa-solid fa-circle-user"></i><span>Profile</span></a>
             @else
-                <a href="{{ route('login') }}" title="Login"><i class="fa-solid fa-user"></i><span>Login</span></a>
+                <a href="{{ route('login') }}" title="Login"><i class="fa-solid fa-right-to-bracket"></i><span>Login</span></a>
             @endauth
             <a href="{{ route('cart') }}" class="cart-link"><i class="fa-solid fa-cart-shopping"></i><span>Cart</span></a>
         </div>

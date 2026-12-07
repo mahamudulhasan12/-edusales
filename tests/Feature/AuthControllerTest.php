@@ -36,6 +36,27 @@ class AuthControllerTest extends TestCase
             ->assertSee(route('admin.login.submit'), false);
     }
 
+    public function test_guest_sees_login_link_in_store_header(): void
+    {
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('href="'.route('login').'" title="Login"', false)
+            ->assertSee('fa-right-to-bracket', false)
+            ->assertDontSee('href="'.route('profile').'" title="My profile"', false);
+    }
+
+    public function test_authenticated_admin_sees_profile_icon_in_store_header(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->get(route('profile'))
+            ->assertOk()
+            ->assertSee('href="'.route('profile').'" title="My profile"', false)
+            ->assertSee('fa-circle-user', false)
+            ->assertDontSee('href="'.route('login').'" title="Login"', false);
+    }
+
     public function test_guests_visiting_the_admin_panel_are_sent_to_admin_login(): void
     {
         $this->get(route('admin.products'))
