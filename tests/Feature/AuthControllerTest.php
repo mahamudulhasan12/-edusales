@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\CartItem;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -61,6 +62,51 @@ class AuthControllerTest extends TestCase
     {
         $this->get(route('admin.products'))
             ->assertRedirect(route('admin.login'));
+
+        $this->get(route('admin.dashboard'))
+            ->assertRedirect(route('admin.login'));
+    }
+
+    public function test_customer_can_switch_to_admin_without_transferring_guest_cart(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer']);
+        $admin = User::factory()->create([
+            'email' => 'admin-switch@example.com',
+            'password' => 'password',
+            'role' => 'admin',
+        ]);
+        $product = Product::create([
+            'name' => 'Cart Product',
+            'slug' => 'cart-product',
+            'price' => 100,
+            'stock' => 5,
+        ]);
+        $cartSessionId = 'customer-cart-session';
+        CartItem::create([
+            'product_id' => $product->id,
+            'session_id' => $cartSessionId,
+            'quantity' => 1,
+        ]);
+
+        $this->actingAs($customer)
+            ->withSession(['cart_session_id' => $cartSessionId])
+            ->get(route('admin.dashboard'))
+            ->assertRedirect(route('admin.login'));
+
+        $this->get(route('admin.login'))
+            ->assertOk()
+            ->assertSee('Admin Login');
+
+        $this->post(route('admin.login.submit'), [
+            'email' => 'admin-switch@example.com',
+            'password' => 'password',
+        ])->assertRedirect(route('admin.dashboard'));
+
+        $this->assertAuthenticatedAs($admin);
+        $this->assertDatabaseHas('cart_items', [
+            'session_id' => $cartSessionId,
+            'user_id' => null,
+        ]);
     }
 
     public function test_customer_login_rejects_admin_accounts(): void

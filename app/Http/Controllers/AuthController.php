@@ -25,8 +25,8 @@ class AuthController extends Controller
 
     public function showAdminLogin(): View|RedirectResponse
     {
-        if (Auth::check()) {
-            return $this->redirectAuthenticatedUser();
+        if (Auth::user()?->role === 'admin') {
+            return redirect()->route('admin.dashboard');
         }
 
         return view('auth.admin-login');
@@ -71,7 +71,6 @@ class AuthController extends Controller
                 'password' => $validated['password'],
             ];
         }
-        $cartSessionId = $this->cartSessionId($request);
 
         if (Auth::attempt([...$credentials, 'role' => $role], $request->boolean('remember'))) {
             $user = Auth::user();
@@ -83,7 +82,9 @@ class AuthController extends Controller
                 return back()->withErrors([$identifierField => 'This account has been disabled.'])->onlyInput($identifierField);
             }
 
-            $this->attachSessionCartToUser($cartSessionId, $user);
+            if ($role === 'customer') {
+                $this->attachSessionCartToUser($this->cartSessionId($request), $user);
+            }
             $request->session()->regenerate();
 
             return redirect()->intended($role === 'admin' ? route('admin.dashboard') : route('profile'));

@@ -15,7 +15,11 @@ class EnsureAdmin
      */
     public function handle(Request $request, Closure $next): Response
     {
-        abort_unless(auth()->check() && auth()->user()->role === 'admin', 403);
+        if (auth()->user()?->role !== 'admin') {
+            return redirect()->route('admin.login')->withErrors([
+                'email' => 'Log in with an administrator account to continue.',
+            ]);
+        }
 
         return $next($request);
     }

@@ -51,14 +51,26 @@
 <main>@yield('content')</main>
 <footer>
     <div class="container footer-grid">
-        <div><a href="{{ route('home') }}" class="logo footer-logo"><span class="logo-mark">E</span><span>edu<em>sales</em></span></a><p>Your trusted destination for quality education and stationery products.</p><div class="social-links"><a href="https://www.facebook.com/edusales" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a><a href="https://www.instagram.com/edusales" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a><a href="https://www.youtube.com/@edusales" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a></div></div>
+        <div>
+            <a href="{{ route('home') }}" class="logo footer-logo"><span class="logo-mark">E</span><span>edu<em>sales</em></span></a>
+            <p>Your trusted destination for quality education and stationery products.</p>
+            @if($socialLinks?->facebook_url || $socialLinks?->instagram_url || $socialLinks?->youtube_url)
+                <div class="social-links">
+                    @if($socialLinks?->facebook_url)<a href="{{ $socialLinks->facebook_url }}" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>@endif
+                    @if($socialLinks?->instagram_url)<a href="{{ $socialLinks->instagram_url }}" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>@endif
+                    @if($socialLinks?->youtube_url)<a href="{{ $socialLinks->youtube_url }}" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>@endif
+                </div>
+            @endif
+        </div>
         <div><h4>Quick Links</h4><a href="{{ route('page', 'about') }}">About Us</a><a href="{{ route('page', 'contact') }}">Contact Us</a><a href="{{ route('page', 'faq') }}">FAQ</a></div>
         <div><h4>Customer Policy</h4><a href="{{ route('page', 'privacy') }}">Privacy Policy</a><a href="{{ route('page', 'returns') }}">Return & Refund</a><a href="{{ route('page', 'shipping') }}">Shipping Policy</a></div>
         <div><h4>Contact</h4><p><i class="fa-solid fa-location-dot"></i> Dhaka, Bangladesh</p><p><i class="fa-solid fa-phone"></i> 01700-000000</p><p><i class="fa-solid fa-envelope"></i> hello@edusales.com</p></div>
     </div>
     <div class="footer-bottom container"><span>© {{ date('Y') }} edusales. All rights reserved.</span><span>Cash on Delivery · bKash · Nagad · Rocket</span></div>
 </footer>
-<a class="whatsapp-float" href="https://wa.me/{{ preg_replace('/\D+/', '', config('services.whatsapp.number')) }}?text={{ urlencode('Hi edusales, I need help.') }}" target="_blank" rel="noopener noreferrer" aria-label="Chat with edusales on WhatsApp" title="Chat on WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
+@if($socialLinks?->whatsapp_url)
+    <a class="whatsapp-float" href="{{ $socialLinks->whatsapp_url }}" target="_blank" rel="noopener noreferrer" aria-label="Chat with edusales on WhatsApp" title="Chat on WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
+@endif
 <button class="chatbot" aria-label="Open chatbot"><i class="fa-solid fa-comments"></i></button>
 </body>
 </html>

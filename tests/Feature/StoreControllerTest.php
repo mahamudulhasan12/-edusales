@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\SocialLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -151,5 +152,22 @@ class StoreControllerTest extends TestCase
         $this->get(route('page', 'contact'))
             ->assertOk()
             ->assertDontSee('Back to Our Services');
+    }
+
+    public function test_homepage_uses_the_social_links_saved_by_admin(): void
+    {
+        SocialLink::query()->findOrFail(1)->update([
+            'facebook_url' => 'https://www.facebook.com/example',
+            'instagram_url' => 'https://www.instagram.com/example',
+            'youtube_url' => 'https://www.youtube.com/@example',
+            'whatsapp_url' => 'https://wa.me/8801700000000',
+        ]);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('href="https://www.facebook.com/example"', false)
+            ->assertSee('href="https://www.instagram.com/example"', false)
+            ->assertSee('href="https://www.youtube.com/@example"', false)
+            ->assertSee('href="https://wa.me/8801700000000"', false);
     }
 }

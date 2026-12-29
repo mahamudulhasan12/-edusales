@@ -15,13 +15,13 @@ class AdminControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_customer_cannot_open_admin_pages(): void
+    public function test_customer_is_redirected_to_admin_login_from_protected_pages(): void
     {
         $customer = User::factory()->create(['role' => 'customer']);
 
         $this->actingAs($customer)
             ->get(route('admin.products'))
-            ->assertForbidden();
+            ->assertRedirect(route('admin.login'));
     }
 
     public function test_customer_cannot_view_admin_customer_or_order_information(): void
@@ -30,10 +30,10 @@ class AdminControllerTest extends TestCase
 
         $this->actingAs($customer)
             ->get(route('admin.customers'))
-            ->assertForbidden();
+            ->assertRedirect(route('admin.login'));
 
         $this->get(route('admin.orders'))
-            ->assertForbidden();
+            ->assertRedirect(route('admin.login'));
     }
 
     public function test_admin_can_open_all_management_pages(): void
@@ -51,9 +51,74 @@ class AdminControllerTest extends TestCase
             'admin.customers',
             'admin.packages',
             'admin.reviews',
+            'admin.social-links',
         ] as $routeName) {
             $this->actingAs($admin)->get(route($routeName))->assertOk();
         }
+    }
+
+    public function test_admin_can_update_social_links(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.social-links'))
+            ->assertOk()
+            ->assertSee('value="https://www.facebook.com/edusales"', false);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.social-links.update'), [
+                'facebook_url' => 'https://www.facebook.com/example',
+                'instagram_url' => 'https://www.instagram.com/example',
+                'youtube_url' => 'https://www.youtube.com/@example',
+                'whatsapp_url' => 'https://wa.me/8801700000000',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success', 'Social links updated.');
+
+        $this->assertDatabaseHas('social_links', [
+            'id' => 1,
+            'facebook_url' => 'https://www.facebook.com/example',
+            'instagram_url' => 'https://www.instagram.com/example',
+            'youtube_url' => 'https://www.youtube.com/@example',
+            'whatsapp_url' => 'https://wa.me/8801700000000',
+        ]);
+    }
+
+    public function test_admin_cannot_save_non_https_social_links(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->from(route('admin.social-links'))
+            ->patch(route('admin.social-links.update'), [
+                'facebook_url' => 'http://www.facebook.com/example',
+            ])
+            ->assertInvalid([
+                'facebook_url' => 'The facebook url field must be a valid URL.',
+            ]);
+
+        $this->assertDatabaseHas('social_links', [
+            'id' => 1,
+            'facebook_url' => 'https://www.facebook.com/edusales',
+        ]);
+    }
+
+    public function test_customer_cannot_update_social_links(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        $this->actingAs($customer)
+            ->patch(route('admin.social-links.update'), [
+                'facebook_url' => 'https://www.facebook.com/example',
+            ])
+            ->assertRedirect(route('admin.login'))
+            ->assertSessionHasErrors('email');
+
+        $this->assertDatabaseHas('social_links', [
+            'id' => 1,
+            'facebook_url' => 'https://www.facebook.com/edusales',
+        ]);
     }
 
     public function test_admin_can_view_customer_login_and_profile_information(): void

@@ -78,4 +78,6 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/reviews', [AdminController::class, 'reviews'])->name('reviews');
     Route::patch('/reviews/{review}/approve', [AdminController::class, 'approveReview'])->name('reviews.approve');
     Route::delete('/reviews/{review}', [AdminController::class, 'destroyReview'])->name('reviews.destroy');
+    Route::get('/social-links', [AdminController::class, 'socialLinks'])->name('social-links');
+    Route::patch('/social-links', [AdminController::class, 'updateSocialLinks'])->name('social-links.update');
 });

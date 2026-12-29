@@ -7,8 +7,11 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Review;
+use App\Models\SocialLink;
 use App\Models\StudentPackage;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -27,6 +30,29 @@ class AdminController extends Controller
             'reviews' => Review::where('is_approved', false)->count(),
             'recent' => Order::latest()->take(8)->get(),
         ]);
+    }
+
+    public function socialLinks(): View
+    {
+        return view('admin.social-links', [
+            'socialLinks' => SocialLink::query()->find(1),
+        ]);
+    }
+
+    public function updateSocialLinks(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'facebook_url' => ['nullable', 'url:https', 'max:2048'],
+            'instagram_url' => ['nullable', 'url:https', 'max:2048'],
+            'youtube_url' => ['nullable', 'url:https', 'max:2048'],
+            'whatsapp_url' => ['nullable', 'url:https', 'max:2048'],
+        ]);
+
+        $socialLinks = SocialLink::query()->find(1) ?? new SocialLink;
+        $socialLinks->id = 1;
+        $socialLinks->fill($validated)->save();
+
+        return back()->with('success', 'Social links updated.');
     }
 
     public function products()
