@@ -179,3 +179,184 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
+document.addEventListener('DOMContentLoaded', () => {
+    const assistant = document.querySelector('[data-product-assistant]');
+
+    if (!assistant) {
+        return;
+    }
+
+    const panel = assistant.querySelector('[data-assistant-panel]');
+    const toggle = assistant.querySelector('[data-assistant-toggle]');
+    const close = assistant.querySelector('[data-assistant-close]');
+    const messages = assistant.querySelector('[data-assistant-messages]');
+    const form = assistant.querySelector('[data-assistant-form]');
+    const input = assistant.querySelector('[data-assistant-input]');
+    const sendButton = assistant.querySelector('[data-assistant-send]');
+    const history = [];
+
+    const appendMessage = (text, sender) => {
+        const message = document.createElement('p');
+        message.className = `assistant-message ${sender === 'user' ? 'assistant-message-user' : 'assistant-message-bot'}`;
+        message.textContent = text;
+        messages.append(message);
+        messages.scrollTop = messages.scrollHeight;
+
+        return message;
+    };
+
+    const appendProducts = (products) => {
+        if (!Array.isArray(products) || products.length === 0) {
+            return;
+        }
+
+        const list = document.createElement('div');
+        list.className = 'assistant-product-list';
+
+        for (const product of products) {
+            const card = document.createElement('article');
+            card.className = 'assistant-product-card';
+
+            const name = document.createElement('strong');
+            name.textContent = product.name;
+
+            const price = document.createElement('span');
+            price.className = 'assistant-product-price';
+            price.textContent = `৳${product.price}`;
+
+            card.append(name, price);
+
+            if (product.description) {
+                const description = document.createElement('p');
+                description.textContent = product.description;
+                card.append(description);
+            }
+
+            const actions = document.createElement('div');
+            actions.className = 'assistant-product-actions';
+
+            const detailsLink = document.createElement('a');
+            detailsLink.href = product.url;
+            detailsLink.textContent = 'Details';
+            actions.append(detailsLink);
+
+            if (product.available) {
+                const addButton = document.createElement('button');
+                addButton.type = 'button';
+                addButton.className = 'assistant-add-button';
+                addButton.dataset.addToCart = '';
+                addButton.dataset.addUrl = product.addToCartUrl;
+                addButton.textContent = 'Add to cart';
+                actions.append(addButton);
+            } else {
+                const unavailable = document.createElement('span');
+                unavailable.className = 'assistant-product-unavailable';
+                unavailable.textContent = 'Out of stock';
+                actions.append(unavailable);
+            }
+
+            card.append(actions);
+            list.append(card);
+        }
+
+        messages.append(list);
+        messages.scrollTop = messages.scrollHeight;
+    };
+
+    const setOpen = (isOpen) => {
+        panel.hidden = !isOpen;
+        toggle.setAttribute('aria-expanded', String(isOpen));
+
+        if (isOpen) {
+            input.focus();
+        }
+    };
+
+    toggle.addEventListener('click', () => setOpen(panel.hidden));
+    close.addEventListener('click', () => setOpen(false));
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const message = input.value.trim();
+        if (!message) {
+            return;
+        }
+
+        appendMessage(message, 'user');
+        input.value = '';
+        sendButton.disabled = true;
+
+        try {
+            const response = await fetch(assistant.dataset.chatUrl, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                },
+                body: JSON.stringify({ message, history: history.slice(-8) }),
+            });
+            const payload = await response.json();
+
+            if (!response.ok) {
+                throw new Error(payload.message || 'The assistant could not answer. Please try again.');
+            }
+
+            appendMessage(payload.message, 'assistant');
+            appendProducts(payload.products);
+            history.push({ role: 'user', text: message }, { role: 'model', text: payload.message });
+            history.splice(0, Math.max(0, history.length - 8));
+        } catch (error) {
+            console.error('Unable to send product assistant message.', error);
+            appendMessage(error.message || 'The assistant could not answer. Please try again.', 'assistant');
+        } finally {
+            sendButton.disabled = false;
+            input.focus();
+        }
+    });
+
+    messages.addEventListener('click', async (event) => {
+        const addButton = event.target.closest('[data-add-to-cart]');
+
+        if (!addButton) {
+            return;
+        }
+
+        addButton.disabled = true;
+
+        try {
+            const response = await fetch(addButton.dataset.addUrl, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                },
+            });
+            const payload = await response.json();
+
+            if (!response.ok) {
+                throw new Error(payload.message || 'This product could not be added to your cart.');
+            }
+
+            const confirmation = appendMessage(payload.message, 'assistant');
+            const checkoutLink = document.createElement('a');
+            checkoutLink.className = 'assistant-checkout-link';
+            checkoutLink.href = payload.checkoutUrl;
+            checkoutLink.textContent = 'Continue to checkout';
+            confirmation.append(document.createElement('br'), checkoutLink);
+        } catch (error) {
+            console.error('Unable to add product from the assistant.', error);
+            appendMessage(error.message || 'This product could not be added to your cart.', 'assistant');
+            addButton.disabled = false;
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !panel.hidden) {
+            setOpen(false);
+            toggle.focus();
+        }
+    });
+});

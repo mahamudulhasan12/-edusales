@@ -7,6 +7,8 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -21,10 +23,18 @@ class CartController extends Controller
         return view('store.cart', compact('items', 'subtotal'));
     }
 
-    public function store(Request $request, Product $product)
+    public function store(Request $request, Product $product): JsonResponse|RedirectResponse
     {
+        if (! $product->is_active || $product->stock < 1) {
+            return $this->unavailableCartResponse($request);
+        }
+
         $item = $this->cartItemsQuery($request)->where('product_id', $product->id)->first();
         if ($item) {
+            if ($item->quantity >= min($product->stock, 99)) {
+                return $this->unavailableCartResponse($request);
+            }
+
             $item->increment('quantity');
         } else {
             CartItem::create([
@@ -32,6 +42,14 @@ class CartController extends Controller
                 'session_id' => Auth::check() ? null : $this->cartSessionId($request),
                 'product_id' => $product->id,
                 'quantity' => 1,
+            ]);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Product added to cart.',
+                'cartUrl' => route('cart'),
+                'checkoutUrl' => route('checkout'),
             ]);
         }
 
@@ -129,5 +147,16 @@ class CartController extends Controller
         }
 
         return $sessionId;
+    }
+
+    private function unavailableCartResponse(Request $request): JsonResponse|RedirectResponse
+    {
+        $message = 'This product is currently unavailable.';
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $message], 422);
+        }
+
+        return back()->withErrors(['product' => $message]);
     }
 }

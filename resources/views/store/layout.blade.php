@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'edusales') - Education & Stationery</title>
     <meta name="description" content="edusales - premium school, stationery and student package marketplace">
     @vite(['resources/css/app.css','resources/css/store.css','resources/js/app.js'])
@@ -48,6 +49,7 @@
     </div></nav>
 </header>
 @if(session('success'))<div class="alert-success">{{ session('success') }}</div>@endif
+@if($errors->has('product'))<div class="alert-error" role="alert">{{ $errors->first('product') }}</div>@endif
 <main>@yield('content')</main>
 <footer>
     <div class="container footer-grid">
@@ -71,6 +73,24 @@
 @if($socialLinks?->whatsapp_url)
     <a class="whatsapp-float" href="{{ $socialLinks->whatsapp_url }}" target="_blank" rel="noopener noreferrer" aria-label="Chat with edusales on WhatsApp" title="Chat on WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
 @endif
-<button class="chatbot" aria-label="Open chatbot"><i class="fa-solid fa-comments"></i></button>
+<section class="product-assistant" data-product-assistant data-chat-url="{{ route('product-assistant.chat') }}">
+    <div id="product-assistant-panel" class="product-assistant-panel" data-assistant-panel hidden>
+        <header class="product-assistant-header">
+            <div><strong>AI Product Assistant</strong><span>Product questions and ordering</span></div>
+            <button type="button" data-assistant-close aria-label="Close chat"><i class="fa-solid fa-xmark"></i></button>
+        </header>
+        <div class="product-assistant-messages" data-assistant-messages role="log" aria-live="polite">
+            <p class="assistant-message assistant-message-bot">Hi! Tell me a product name and I can share its details, price, and availability.</p>
+        </div>
+        <form class="product-assistant-form" data-assistant-form>
+            <label class="assistant-sr-only" for="product-assistant-input">Ask about a product</label>
+            <input id="product-assistant-input" name="message" maxlength="500" placeholder="Ask about a product..." autocomplete="off" required data-assistant-input>
+            <button type="submit" aria-label="Send message" data-assistant-send><i class="fa-solid fa-paper-plane"></i></button>
+        </form>
+    </div>
+    <button class="chatbot" type="button" aria-label="Open product assistant" aria-controls="product-assistant-panel" aria-expanded="false" data-assistant-toggle>
+        <i class="fa-solid fa-comments"></i>
+    </button>
+</section>
 </body>
 </html>

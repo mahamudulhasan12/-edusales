@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\ProductAssistantController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\StoreController;
@@ -13,6 +14,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [StoreController::class, 'index'])->name('home');
 Route::get('/shop', [StoreController::class, 'shop'])->name('shop');
 Route::get('/search/suggestions', [StoreController::class, 'suggestions'])->name('search.suggestions');
+Route::post('/product-assistant/chat', [ProductAssistantController::class, 'chat'])
+    ->middleware('throttle:20,1')
+    ->name('product-assistant.chat');
 Route::get('/products/{product:slug}', [StoreController::class, 'show'])->name('products.show');
 Route::get('/packages/{package:slug}', [StoreController::class, 'package'])->name('packages.show');
 Route::get('/page/{page}', [StoreController::class, 'page'])->name('page');
