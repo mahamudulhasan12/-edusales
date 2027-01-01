@@ -14,6 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['admin' => EnsureAdmin::class]);
+        $middleware->preventRequestForgery(except: [
+            'payments/sslcommerz/*',
+        ]);
         $middleware->redirectGuestsTo(
             fn (Request $request) => ($request->is('admin') || $request->is('admin/*'))
                 ? route('admin.login')

@@ -5,12 +5,12 @@
     <div class="hero-banner"><div class="hero-copy"><span>New Academic Year Collection</span><h1>Everything for<br>Bright Students</h1><p>Quality stationery, books and school essentials.</p><a href="{{ route('shop') }}" class="btn btn-yellow">Shop Now <i class="fa-solid fa-arrow-right"></i></a></div></div>
 </div></section>
 
-<section class="category-section"><div class="container"><div class="section-head"><div><span class="eyebrow">Find what you need</span><h2>Shop by Category</h2></div><a href="{{ route('shop') }}">Browse all products <i class="fa-solid fa-arrow-right"></i></a></div>
+<section class="category-section"><div class="container"><div class="section-head"><div><span class="eyebrow">Find what you need</span><h2>Shop by Category</h2></div><a class="category-browse-link" href="{{ route('shop') }}">Browse all products <span class="category-browse-arrow" aria-hidden="true">→</span></a></div>
     <div class="category-grid">
         @foreach($categories as $category)
-            <a class="category-card" href="{{ route('shop', ['category' => $category->slug]) }}"><span class="category-icon"><i class="fa-solid fa-{{ $category->icon ?: 'book' }}"></i></span><strong>{{ $category->name }}</strong><i class="fa-solid fa-arrow-right category-arrow"></i></a>
+            <a class="category-card" href="{{ route('shop', ['category' => $category->slug]) }}"><span class="category-icon"><i class="fa-solid fa-{{ $category->displayIcon() }}"></i></span><strong>{{ $category->name }}</strong><span class="category-arrow" aria-hidden="true">→</span></a>
         @endforeach
-        <a class="category-card" href="{{ route('home') }}#student-packages"><span class="category-icon"><i class="fa-solid fa-box-open"></i></span><strong>Student Packages</strong><i class="fa-solid fa-arrow-right category-arrow"></i></a>
+        <a class="category-card" href="{{ route('home') }}#student-packages"><span class="category-icon"><i class="fa-solid fa-box-open"></i></span><strong>Student Packages</strong><span class="category-arrow" aria-hidden="true">→</span></a>
     </div>
 </div></section>
 

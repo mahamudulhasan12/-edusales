@@ -4,11 +4,13 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductAssistantController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\StoreController;
 use App\Models\Order;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [StoreController::class, 'index'])->name('home');
@@ -37,6 +39,10 @@ Route::patch('/cart/{cartItem}', [CartController::class, 'update'])->name('cart.
 Route::delete('/cart/{cartItem}', [CartController::class, 'destroy'])->name('cart.remove');
 Route::get('/checkout', [CartController::class, 'checkout'])->middleware('auth')->name('checkout');
 Route::post('/checkout', [CartController::class, 'confirm'])->middleware('auth')->name('checkout.confirm');
+Route::post('/payments/sslcommerz/success', [PaymentController::class, 'success'])->name('payments.sslcommerz.success');
+Route::post('/payments/sslcommerz/fail', [PaymentController::class, 'fail'])->name('payments.sslcommerz.fail');
+Route::post('/payments/sslcommerz/cancel', [PaymentController::class, 'cancel'])->name('payments.sslcommerz.cancel');
+Route::post('/payments/sslcommerz/ipn', [PaymentController::class, 'ipn'])->name('payments.sslcommerz.ipn');
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
@@ -44,10 +50,10 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::patch('/profile/photo', [ProfileController::class, 'updatePhoto'])->name('profile.photo');
     Route::get('/my-orders', function () {
-        return view('store.orders', ['orders' => Order::where('user_id', auth()->id())->latest()->get()]);
+        return view('store.orders', ['orders' => Order::where('user_id', Auth::id())->latest()->get()]);
     })->name('orders.index');
     Route::get('/orders/{order}', function (Order $order) {
-        abort_unless($order->user_id === auth()->id() || auth()->user()->role === 'admin', 403);
+        abort_unless($order->user_id === Auth::id() || Auth::user()?->role === 'admin', 403);
 
         return view('store.order', ['order' => $order->load('items')]);
     })->name('orders.show');

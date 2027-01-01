@@ -34,9 +34,10 @@ class DatabaseSeeder extends Seeder
         }
 
         $categoryNames = ['Books & Notebooks', 'Pens & Pencils', 'Writing Supplies', 'School Accessories', 'Bags & Bottles', 'Art & Craft Supplies'];
+        $categoryIcons = ['book', 'pen', 'pen-to-square', 'bag-shopping', 'water', 'palette'];
         $categories = collect();
         foreach ($categoryNames as $index => $name) {
-            $categories->push(Category::create(['name' => $name, 'slug' => Str::slug($name), 'icon' => ['book', 'pen', 'note', 'bag', 'water', 'palette'][$index]]));
+            $categories->push(Category::create(['name' => $name, 'slug' => Str::slug($name), 'icon' => $categoryIcons[$index]]));
         }
         $brand = Brand::create(['name' => 'Edusales Select', 'slug' => 'edusales-select']);
 

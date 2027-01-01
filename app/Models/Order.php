@@ -9,7 +9,7 @@ class Order extends Model
 {
     protected $fillable = [
         'user_id', 'order_number', 'customer_name', 'phone', 'email', 'address',
-        'district', 'upazila', 'notes', 'payment_method', 'status',
+        'district', 'upazila', 'postal_code', 'notes', 'payment_method', 'status',
         'payment_status', 'transaction_id', 'subtotal', 'discount', 'delivery_charge', 'total',
     ];
 

@@ -181,6 +181,83 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+    const form = document.querySelector('[data-checkout-form]');
+
+    if (!form) {
+        return;
+    }
+
+    const panels = form.querySelectorAll('[data-checkout-panel]');
+    const progressItems = form.querySelectorAll('[data-checkout-progress]');
+    const stepValue = form.querySelector('[data-checkout-step-value]');
+    const submitButton = form.querySelector('[data-checkout-submit]');
+    const bKashOption = form.querySelector('[data-bkash-option]');
+    const bKashDetails = form.querySelector('[data-bkash-details]');
+    const bKashTransaction = form.querySelector('[data-bkash-transaction]');
+    const showStep = (step) => {
+        for (const panel of panels) {
+            panel.hidden = panel.dataset.checkoutPanel !== String(step);
+        }
+
+        for (const item of progressItems) {
+            if (item.dataset.checkoutProgress === String(step)) {
+                item.setAttribute('aria-current', 'step');
+            } else {
+                item.removeAttribute('aria-current');
+            }
+        }
+
+        stepValue.value = String(step);
+        form.querySelector(`[data-checkout-panel="${step}"] h2`).focus();
+    };
+
+    form.querySelector('[data-checkout-next]').addEventListener('click', () => {
+        const firstInvalidField = form.querySelector('[data-checkout-panel="1"] :is(input, textarea, select):invalid');
+
+        if (firstInvalidField) {
+            firstInvalidField.reportValidity();
+
+            return;
+        }
+
+        showStep(2);
+    });
+
+    form.querySelector('[data-checkout-back]').addEventListener('click', () => showStep(1));
+    const updatePaymentDetails = () => {
+        const isBKashSelected = bKashOption?.checked ?? false;
+
+        if (bKashDetails) {
+            bKashDetails.hidden = !isBKashSelected;
+        }
+
+        if (bKashTransaction) {
+            bKashTransaction.required = isBKashSelected;
+        }
+    };
+
+    for (const option of form.querySelectorAll('input[name="payment_method"]')) {
+        option.addEventListener('change', updatePaymentDetails);
+    }
+
+    updatePaymentDetails();
+    form.addEventListener('submit', (event) => {
+        if (form.dataset.submitting === 'true') {
+            event.preventDefault();
+
+            return;
+        }
+
+        form.dataset.submitting = 'true';
+        submitButton.disabled = true;
+        submitButton.textContent = 'Processing order...';
+        stepValue.value = '2';
+    });
+
+    showStep(stepValue.value === '2' ? 2 : 1);
+});
+
+document.addEventListener('DOMContentLoaded', () => {
     const assistant = document.querySelector('[data-product-assistant]');
 
     if (!assistant) {
@@ -195,6 +272,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const input = assistant.querySelector('[data-assistant-input]');
     const sendButton = assistant.querySelector('[data-assistant-send]');
     const history = [];
+
+    const updateCartCount = (count) => {
+        if (!Number.isSafeInteger(count) || count < 0) {
+            console.error('The cart response contained an invalid item count.');
+
+            return;
+        }
+
+        const countBadge = document.querySelector('[data-cart-count]');
+        const cartLink = document.querySelector('[data-cart-link]');
+
+        if (!countBadge || !cartLink) {
+            return;
+        }
+
+        countBadge.textContent = String(count);
+        countBadge.hidden = count === 0;
+        cartLink.setAttribute('aria-label', `Shopping cart, ${count} ${count === 1 ? 'item' : 'items'}`);
+    };
 
     const appendMessage = (text, sender) => {
         const message = document.createElement('p');
@@ -339,6 +435,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok) {
                 throw new Error(payload.message || 'This product could not be added to your cart.');
             }
+
+            updateCartCount(payload.cartCount);
 
             const confirmation = appendMessage(payload.message, 'assistant');
             const checkoutLink = document.createElement('a');

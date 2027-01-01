@@ -27,7 +27,11 @@
             @else
                 <a href="{{ route('login') }}" title="Login"><i class="fa-solid fa-right-to-bracket"></i><span>Login</span></a>
             @endauth
-            <a href="{{ route('cart') }}" class="cart-link"><i class="fa-solid fa-cart-shopping"></i><span>Cart</span></a>
+            <a href="{{ route('cart') }}" class="cart-link" data-cart-link aria-label="Shopping cart, {{ $cartCount }} {{ $cartCount === 1 ? 'item' : 'items' }}">
+                <i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>
+                <span>Cart</span>
+                <span class="cart-count" data-cart-count aria-hidden="true" @if($cartCount === 0) hidden @endif>{{ $cartCount }}</span>
+            </a>
         </div>
     </div>
     <nav class="nav"><div class="container nav-inner">
@@ -35,7 +39,7 @@
             <a href="{{ route('shop') }}" class="category-toggle"><i class="fa-solid fa-bars"></i> Shop by Category <i class="fa-solid fa-angle-down"></i></a>
             <div class="category-dropdown">
                 @foreach($navCategories as $category)
-                    <a href="{{ route('shop', ['category' => $category->slug]) }}"><i class="fa-solid fa-{{ $category->icon ?: 'book' }}"></i>{{ $category->name }}</a>
+                    <a href="{{ route('shop', ['category' => $category->slug]) }}"><i class="fa-solid fa-{{ $category->displayIcon() }}"></i>{{ $category->name }}</a>
                 @endforeach
                 <a href="{{ route('home') }}#student-packages"><i class="fa-solid fa-box-open"></i> Student Packages</a>
             </div>
@@ -68,7 +72,7 @@
         <div><h4>Customer Policy</h4><a href="{{ route('page', 'privacy') }}">Privacy Policy</a><a href="{{ route('page', 'returns') }}">Return & Refund</a><a href="{{ route('page', 'shipping') }}">Shipping Policy</a></div>
         <div><h4>Contact</h4><p><i class="fa-solid fa-location-dot"></i> Dhaka, Bangladesh</p><p><i class="fa-solid fa-phone"></i> 01700-000000</p><p><i class="fa-solid fa-envelope"></i> hello@edusales.com</p></div>
     </div>
-    <div class="footer-bottom container"><span>© {{ date('Y') }} edusales. All rights reserved.</span><span>Cash on Delivery · bKash · Nagad · Rocket</span></div>
+    <div class="footer-bottom container"><span>© {{ date('Y') }} edusales. All rights reserved.</span><span>Cash on Delivery · bKash Send Money</span></div>
 </footer>
 @if($socialLinks?->whatsapp_url)
     <a class="whatsapp-float" href="{{ $socialLinks->whatsapp_url }}" target="_blank" rel="noopener noreferrer" aria-label="Chat with edusales on WhatsApp" title="Chat on WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>

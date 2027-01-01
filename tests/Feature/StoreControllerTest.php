@@ -12,6 +12,27 @@ class StoreControllerTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_home_page_displays_icons_for_writing_supplies_and_school_accessories(): void
+    {
+        Category::create([
+            'name' => 'Writing Supplies',
+            'slug' => 'writing-supplies',
+            'icon' => 'note',
+            'is_active' => true,
+        ]);
+        Category::create([
+            'name' => 'School Accessories',
+            'slug' => 'school-accessories',
+            'icon' => 'bag',
+            'is_active' => true,
+        ]);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('class="fa-solid fa-pen-to-square"', false)
+            ->assertSee('class="fa-solid fa-bag-shopping"', false);
+    }
+
     public function test_shop_filters_effective_price_inside_selected_category_and_preserves_filters(): void
     {
         $books = Category::create(['name' => 'Books', 'slug' => 'books']);
@@ -133,7 +154,8 @@ class StoreControllerTest extends TestCase
             ->assertDontSee('School shopping, made simpler.')
             ->assertSee('Study essentials in one place')
             ->assertSee('Ready-made student packages')
-            ->assertSee('Cash on Delivery, bKash, Nagad or Rocket')
+            ->assertSee('send the order total to the store')
+            ->assertSee('bKash number')
             ->assertSee('Delivery and order updates')
             ->assertSee('Customer help when you need it')
             ->assertSee(route('shop'), false)

@@ -19,7 +19,7 @@ class ProductAssistantControllerTest extends TestCase
         config(['services.gemini.api_key' => 'test-gemini-key']);
         Http::preventStrayRequests();
         Http::fake([
-            'generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent' => Http::response([
+            'generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent' => Http::response([
                 'candidates' => [
                     ['content' => ['parts' => [['text' => 'Blue Pen costs ৳60 and is in stock.']]]],
                 ],
@@ -60,7 +60,7 @@ class ProductAssistantControllerTest extends TestCase
             ->assertJsonPath('products.0.addToCartUrl', route('cart.add', ['product' => $product->id]))
             ->assertJsonPath('checkoutUrl', route('checkout'));
 
-        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent'
             && $request->hasHeader('x-goog-api-key', 'test-gemini-key')
             && str_contains($request->body(), 'Blue Pen')
             && str_contains($request->body(), 'I need a pen.')
@@ -91,7 +91,7 @@ class ProductAssistantControllerTest extends TestCase
         config(['services.gemini.api_key' => 'test-gemini-key']);
         Http::preventStrayRequests();
         Http::fake([
-            'generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent' => Http::response([
+            'generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent' => Http::response([
                 'error' => ['message' => 'Provider error'],
             ], 429),
         ]);

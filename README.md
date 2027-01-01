@@ -1,60 +1,209 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# EduSales
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+EduSales is an online store for school, education, and stationery products. Customers can browse the catalog, ask the Gemini-powered product assistant for product information, add products to a cart, and continue to checkout.
 
-## About Laravel
+## Contents
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- [Features](#features)
+- [AI product assistant](#ai-product-assistant)
+- [Checkout and online payments](#checkout-and-online-payments)
+- [Technology](#technology)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Environment configuration](#environment-configuration)
+- [Run locally](#run-locally)
+- [Database and sample data](#database-and-sample-data)
+- [Tests and production build](#tests-and-production-build)
+- [Project structure](#project-structure)
+- [Security and privacy notes](#security-and-privacy-notes)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Features
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### Customer store
 
-## Learning Laravel
+- Browse products by category and search the catalog.
+- View product descriptions, specifications, price, stock status, and reviews.
+- Browse brands and ready-made student packages.
+- Add available products to a session-based or signed-in customer cart.
+- See the total number of items in the cart update as products are added.
+- Continue from the cart to checkout. Customers must sign in to place an order; a guest cart is preserved when the customer logs in or registers.
+- Enter delivery information first, then select Cash on Delivery or bKash Send Money.
+- For bKash, send the order total to the configured store number, enter the transaction ID, and submit the order for manual verification.
+- View a profile, edit account details, and review order history and order status.
+- Contact the store and use the WhatsApp link configured by the administrator.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Cash on Delivery is always available. bKash Send Money is shown when `BKASH_NUMBER` is configured. Orders paid by bKash remain pending until an administrator verifies the transaction ID and updates the payment status.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### Admin panel
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+The authenticated admin area provides tools to manage:
 
-## Agentic Development
+- Products, categories, brands, and student packages.
+- Inventory and stock.
+- Orders and payment tracking.
+- Customers and customer account status.
+- Product reviews and review approval.
+- Store social links, including WhatsApp.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## AI product assistant
 
-```bash
-composer require laravel/boost --dev
+The floating chat button below WhatsApp opens the product assistant. Customers can ask about a product by name, price, specifications, or availability. The assistant is instructed to answer only about store products and ordering.
 
-php artisan boost:install
+The assistant:
+
+1. Finds active catalog products related to the customer’s message.
+2. Sends the message and only the matched product facts to Gemini.
+3. Displays product details and links to the product page.
+4. Lets the customer add an in-stock product to the cart and continue to checkout.
+
+The chat endpoint validates input and is limited to 20 requests per minute. Gemini requests are made from the Laravel backend; the API key is never sent to the browser. If Gemini is not configured or unavailable, the chat displays an error instead of pretending to answer.
+
+### Configure Gemini
+
+Add a valid Gemini API key to the local `.env` file:
+
+```dotenv
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+`GEMINI_MODEL` is optional and defaults to `gemini-3.5-flash-lite`. Keep real keys out of source control and do not put them in this README. `.env` is ignored by Git; `.env.example` contains only the configuration placeholders.
 
-## Contributing
+## Checkout and online payments
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Checkout is split into two steps: customers enter delivery details, then choose Cash on Delivery or bKash Send Money. The configured `BKASH_NUMBER` is displayed at checkout. After sending the order total, the customer enters the bKash transaction ID and submits the order. The order remains pending until an administrator checks the transaction in the bKash account and marks the payment as paid in **Admin → Payments**. The store never asks customers for a PIN or OTP.
 
-## Code of Conduct
+Set the store's receiving number in the server environment:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```dotenv
+BKASH_NUMBER=01913242701
+```
 
-## Security Vulnerabilities
+Do not configure a number unless it is an account that can receive the selected bKash transfer type. If the value is empty, checkout hides bKash and allows Cash on Delivery only. SSLCommerz callback support remains for any older hosted-checkout orders; new checkouts use manual bKash verification.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Technology
 
-## License
+- PHP 8.3+
+- Laravel 13
+- SQLite by default; other Laravel-supported databases can be configured
+- Blade views, vanilla JavaScript, and CSS
+- Vite 5 for frontend development and production builds
+- PHPUnit 12 for automated tests
+- Google Gemini API for product-assistant replies
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
-# -edusales
-# -edusales
+## Requirements
+
+- PHP 8.3 or later with the extensions required by Laravel.
+- Composer.
+- Node.js and npm.
+- SQLite, or another database configured in `.env`.
+- A Gemini API key to use the AI product assistant.
+
+## Installation
+
+From the project root, run:
+
+```bash
+composer setup
+```
+
+The setup script installs PHP and JavaScript dependencies, creates `.env` from `.env.example` if needed, generates the Laravel application key, runs migrations, and builds the frontend assets.
+
+After setup, add `GEMINI_API_KEY` to `.env` if you want to enable the product assistant. Never commit `.env` or share its secret values.
+
+## Environment configuration
+
+The main environment settings are:
+
+| Variable | Purpose |
+| --- | --- |
+| `APP_NAME` | Application display name |
+| `APP_URL` | Base URL used to generate links |
+| `DB_CONNECTION` | Database driver; defaults to SQLite |
+| `ADMIN_EMAIL` | Email address used for the seeded administrator |
+| `WHATSAPP_NUMBER` | Default WhatsApp contact number |
+| `GEMINI_API_KEY` | Secret key used by the backend Gemini client |
+| `GEMINI_MODEL` | Gemini model name; defaults to `gemini-3.5-flash-lite` |
+| `BKASH_NUMBER` | bKash Send Money receiving number shown during checkout |
+| `SSLCOMMERZ_STORE_ID` | Legacy SSLCommerz callback-validation Store ID; not used for new checkout orders |
+| `SSLCOMMERZ_STORE_PASSWORD` | Legacy SSLCommerz callback-validation password |
+| `SSLCOMMERZ_SANDBOX` | Selects the legacy SSLCommerz validation endpoint |
+
+When changing configuration in an environment with cached Laravel config, rebuild or clear the config cache as part of deployment.
+
+## Run locally
+
+Start the Laravel application:
+
+```bash
+php artisan serve
+```
+
+In another terminal, start Vite for frontend development:
+
+```bash
+npm run dev
+```
+
+Open the local URL printed by `artisan serve`. For a production-style asset build, run `npm run build`.
+
+## Database and sample data
+
+SQLite is the default database. Database schema changes are stored in `database/migrations`.
+
+Run migrations:
+
+```bash
+php artisan migrate
+```
+
+To add the example catalog and initial admin record to a fresh database, run the seeder once:
+
+```bash
+php artisan db:seed
+```
+
+The seeder creates sample categories, a brand, products, a student package, and an admin account using `ADMIN_EMAIL`. The admin password is randomly generated; there is no default password in this README.
+
+## Tests and production build
+
+Run the PHPUnit suite:
+
+```bash
+php artisan test --compact
+```
+
+Build the frontend assets:
+
+```bash
+npm run build
+```
+
+Format modified PHP files with Laravel Pint:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+## Project structure
+
+| Path | Purpose |
+| --- | --- |
+| `app/Http/Controllers` | Store, admin, authentication, cart, and assistant request handling |
+| `app/Models` | Products, categories, brands, carts, users, orders, reviews, and packages |
+| `database/migrations` | Database schema |
+| `database/seeders` | Example catalog and initial administrator |
+| `resources/views/store` | Customer-facing storefront and checkout pages |
+| `resources/views/admin` | Admin dashboard and management pages |
+| `resources/css` | Store and admin styles |
+| `resources/js` | Search, chat, and other browser interactions |
+| `routes/web.php` | Web routes |
+| `tests/Feature` | HTTP and application behavior tests |
+
+## Security and privacy notes
+
+- Keep `.env` private. Configure secrets through the environment, not in source files or frontend code.
+- Chat messages and the matched public product information are sent to Google Gemini to generate an answer. Do not enter passwords, payment details, or other sensitive personal information into the assistant.
+- Product text and assistant replies are rendered as text, not trusted HTML.
+- Checkout and order confirmation require an authenticated customer.
+- Cart additions reject inactive and out-of-stock products.

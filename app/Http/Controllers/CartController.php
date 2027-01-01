@@ -6,16 +6,20 @@ use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class CartController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): View
     {
         $items = $this->items($request);
         $subtotal = $items->sum(fn ($item) => ($item->product->discount_price ?? $item->product->price) * $item->quantity);
@@ -50,6 +54,7 @@ class CartController extends Controller
                 'message' => 'Product added to cart.',
                 'cartUrl' => route('cart'),
                 'checkoutUrl' => route('checkout'),
+                'cartCount' => (int) $this->cartItemsQuery($request)->sum('quantity'),
             ]);
         }
 
@@ -71,7 +76,7 @@ class CartController extends Controller
         return back();
     }
 
-    public function checkout(Request $request)
+    public function checkout(Request $request): View|RedirectResponse
     {
         if (! Auth::check()) {
             return redirect()->route('login')->with('redirect', 'checkout');
@@ -79,51 +84,101 @@ class CartController extends Controller
         $items = $this->items($request);
         $subtotal = $items->sum(fn ($item) => ($item->product->discount_price ?? $item->product->price) * $item->quantity);
 
-        return view('store.checkout', compact('items', 'subtotal'));
+        return view('store.checkout', [
+            'items' => $items,
+            'subtotal' => $subtotal,
+            'bkashNumber' => config('services.bkash.number'),
+        ]);
     }
 
-    public function confirm(Request $request)
+    public function confirm(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'customer_name' => 'required|string|max:100',
-            'phone' => 'required|string|max:20',
-            'email' => 'nullable|email',
-            'address' => 'required|string',
-            'district' => 'required|string',
-            'upazila' => 'required|string',
-            'payment_method' => 'required|string',
-            'notes' => 'nullable|string',
+            'customer_name' => ['required', 'string', 'max:100'],
+            'phone' => ['required', 'string', 'max:20'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'postal_code' => ['nullable', 'string', 'max:20'],
+            'address' => ['required', 'string', 'max:1000'],
+            'district' => ['required', 'string', 'max:50'],
+            'upazila' => ['required', 'string', 'max:50'],
+            'payment_method' => ['required', 'in:Cash on Delivery,bKash'],
+            'transaction_id' => ['exclude_unless:payment_method,bKash', 'required', 'string', 'max:100', 'unique:orders,transaction_id'],
+            'notes' => ['nullable', 'string', 'max:1000'],
         ]);
-        $items = $this->items($request);
-        abort_if($items->isEmpty(), 422);
-        $subtotal = $items->sum(fn ($item) => ($item->product->discount_price ?? $item->product->price) * $item->quantity);
-        $delivery = $subtotal >= 1500 ? 0 : 80;
-        $order = Order::create(array_merge($validated, [
-            'user_id' => Auth::id(),
-            'order_number' => 'EDU-'.strtoupper(Str::random(8)),
-            'status' => 'pending',
-            'subtotal' => $subtotal,
-            'discount' => 0,
-            'delivery_charge' => $delivery,
-            'total' => $subtotal + $delivery,
-        ]));
-        foreach ($items as $item) {
-            $price = $item->product->discount_price ?? $item->product->price;
-            OrderItem::create([
-                'order_id' => $order->id,
-                'product_id' => $item->product_id,
-                'name' => $item->product->name,
-                'price' => $price,
-                'quantity' => $item->quantity,
-                'total' => $price * $item->quantity,
+
+        if ($validated['payment_method'] === 'bKash' && ! filled(config('services.bkash.number'))) {
+            throw ValidationException::withMessages([
+                'payment_method' => 'bKash payment is unavailable right now. Please choose Cash on Delivery.',
             ]);
         }
-        $this->cartItemsQuery($request)->delete();
 
-        return redirect()->route('orders.show', $order)->with('success', 'Order confirmed successfully.');
+        $order = DB::transaction(function () use ($request, $validated): Order {
+            $items = $this->cartItemsQuery($request)
+                ->with('product')
+                ->lockForUpdate()
+                ->get();
+
+            if ($items->isEmpty()) {
+                throw ValidationException::withMessages(['cart' => 'Your cart is empty.']);
+            }
+
+            foreach ($items as $item) {
+                if (! $item->product?->is_active || $item->quantity > $item->product->stock) {
+                    throw ValidationException::withMessages([
+                        'cart' => 'A product in your cart is no longer available in the requested quantity.',
+                    ]);
+                }
+            }
+
+            $subtotal = $items->sum(fn ($item) => ($item->product->discount_price ?? $item->product->price) * $item->quantity);
+            $delivery = $subtotal >= 1500 ? 0 : 80;
+            $total = $subtotal + $delivery;
+
+            $order = Order::create([
+                'user_id' => Auth::id(),
+                'order_number' => 'EDU-'.strtoupper(Str::random(8)),
+                'customer_name' => $validated['customer_name'],
+                'phone' => $validated['phone'],
+                'email' => $validated['email'] ?? null,
+                'postal_code' => $validated['postal_code'] ?? null,
+                'address' => $validated['address'],
+                'district' => $validated['district'],
+                'upazila' => $validated['upazila'],
+                'notes' => $validated['notes'] ?? null,
+                'payment_method' => $validated['payment_method'],
+                'transaction_id' => $validated['transaction_id'] ?? null,
+                'status' => 'pending',
+                'subtotal' => $subtotal,
+                'discount' => 0,
+                'delivery_charge' => $delivery,
+                'total' => $total,
+            ]);
+
+            foreach ($items as $item) {
+                $price = $item->product->discount_price ?? $item->product->price;
+                OrderItem::create([
+                    'order_id' => $order->id,
+                    'product_id' => $item->product_id,
+                    'name' => $item->product->name,
+                    'price' => $price,
+                    'quantity' => $item->quantity,
+                    'total' => $price * $item->quantity,
+                ]);
+            }
+
+            $this->cartItemsQuery($request)->delete();
+
+            return $order;
+        });
+
+        $message = $validated['payment_method'] === 'bKash'
+            ? 'Order submitted. Your bKash transaction ID will be verified by the store.'
+            : 'Order confirmed successfully.';
+
+        return redirect()->route('orders.show', $order)->with('success', $message);
     }
 
-    private function items(Request $request)
+    private function items(Request $request): Collection
     {
         return $this->cartItemsQuery($request)->with('product')->get();
     }

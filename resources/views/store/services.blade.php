@@ -37,7 +37,7 @@
             <article class="service-card">
                 <div class="service-card-top"><span class="service-card-icon"><i class="fa-solid fa-money-bill-wave"></i></span><span class="service-card-number">04</span></div>
                 <h3>Flexible payment options</h3>
-                <p>Select Cash on Delivery, bKash, Nagad or Rocket as your payment option during checkout.</p>
+                <p>Choose Cash on Delivery or send the order total to the store's bKash number and submit your transaction ID for verification.</p>
                 <a class="service-card-link" href="{{ route('page', 'payment') }}">Payment information <i class="fa-solid fa-arrow-right"></i></a>
             </article>
             <article class="service-card">
